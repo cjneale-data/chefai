@@ -1,0 +1,10 @@
+streamlit
+pandas
+supabase
+python-dotenv
+langchain-google-genai
+langchain-core
+langgraph
+duckduckgo-search
+beautifulsoup4
+requests

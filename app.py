@@ -19,14 +19,30 @@ from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 # --- 1. SETUP & CONFIG ---
+# --- 1. SETUP & CONFIG ---
 st.set_page_config(page_title="ChefAI CRM", layout="wide", page_icon="🍳")
 load_dotenv()
 
-if "SUPABASE_URL" not in os.environ or "SUPABASE_KEY" not in os.environ:
-    st.error("Missing Supabase credentials in .env file.")
+# Helper to find keys in either .env (Local) or Secrets (Cloud)
+def get_secret(key):
+    if key in st.secrets:
+        return st.secrets[key]
+    if key in os.environ:
+        return os.environ[key]
+    return None
+
+SUPABASE_URL = get_secret("SUPABASE_URL")
+SUPABASE_KEY = get_secret("SUPABASE_KEY")
+GOOGLE_API_KEY = get_secret("GOOGLE_API_KEY")
+
+if not SUPABASE_URL or not SUPABASE_KEY or not GOOGLE_API_KEY:
+    st.error("Missing credentials. Please ensure SUPABASE_URL, SUPABASE_KEY, and GOOGLE_API_KEY are set in .env (local) or Streamlit Secrets (cloud).")
     st.stop()
 
-supabase: Client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_KEY"])
+# CRITICAL: LangChain needs the API key in os.environ
+os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
+
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # Use Gemini 1.5 Flash
 llm = ChatGoogleGenerativeAI(

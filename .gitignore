@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+chefai_env/
+streamlit_run.log

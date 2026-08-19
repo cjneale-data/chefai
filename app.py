@@ -16,7 +16,7 @@ from duckduckgo_search import DDGS
 from typing import TypedDict, Optional, List
 from langgraph.graph import StateGraph, END
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 
 # --- 1. SETUP & CONFIG ---
 # --- 1. SETUP & CONFIG ---
@@ -25,31 +25,39 @@ load_dotenv()
 
 # Helper to find keys in either .env (Local) or Secrets (Cloud)
 def get_secret(key):
-    if key in st.secrets:
-        return st.secrets[key]
+    try:
+        if key in st.secrets:
+            return st.secrets[key]
+    except st.errors.StreamlitSecretNotFoundError:
+        pass
     if key in os.environ:
         return os.environ[key]
     return None
 
 SUPABASE_URL = get_secret("SUPABASE_URL")
 SUPABASE_KEY = get_secret("SUPABASE_KEY")
-GOOGLE_API_KEY = get_secret("GOOGLE_API_KEY")
+OPENROUTER_API_KEY = get_secret("OPENROUTER_API_KEY")
+OPENROUTER_MODEL = get_secret("OPENROUTER_MODEL") or "openai/gpt-4o-mini"
+SITE_URL = get_secret("SITE_URL") or "https://christopherneale.dev"
 
-if not SUPABASE_URL or not SUPABASE_KEY or not GOOGLE_API_KEY:
-    st.error("Missing credentials. Please ensure SUPABASE_URL, SUPABASE_KEY, and GOOGLE_API_KEY are set in .env (local) or Streamlit Secrets (cloud).")
+if not SUPABASE_URL or not SUPABASE_KEY or not OPENROUTER_API_KEY:
+    st.error("Missing credentials. Please ensure SUPABASE_URL, SUPABASE_KEY, and OPENROUTER_API_KEY are set in .env (local) or Streamlit Secrets (cloud).")
     st.stop()
-
-# CRITICAL: LangChain needs the API key in os.environ
-os.environ["GOOGLE_API_KEY"] = GOOGLE_API_KEY
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
-# Use Gemini 1.5 Flash
-llm = ChatGoogleGenerativeAI(
-    model="gemini-2.5-flash", 
-    temperature=0.7, 
-    max_retries=3,       
-    request_timeout=60   
+# OpenRouter (OpenAI-compatible) chat model
+llm = ChatOpenAI(
+    model=OPENROUTER_MODEL,
+    base_url="https://openrouter.ai/api/v1",
+    api_key=OPENROUTER_API_KEY,
+    temperature=0.7,
+    max_retries=3,
+    timeout=60,
+    default_headers={
+        "HTTP-Referer": SITE_URL,
+        "X-Title": "ChefAI CRM",
+    },
 )
 
 # --- 2. DATABASE FUNCTIONS ---

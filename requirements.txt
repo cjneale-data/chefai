@@ -2,7 +2,7 @@ streamlit
 pandas
 supabase
 python-dotenv
-langchain-google-genai
+langchain-openai
 langchain-core
 langgraph
 duckduckgo-search

@@ -488,6 +488,10 @@ def saved_recipes_page():
                     else:
                         st.warning("Could not extract recipe. The AI couldn't find structured ingredients/steps in that link.")
 
+    if not recipes:
+        st.info("No saved recipes yet — generate one in Chat Planner and save it, or import one from a URL above.")
+        return
+
     df = pd.DataFrame(recipes)
     df['Date'] = pd.to_datetime(df['created_at']).dt.strftime('%Y-%m-%d')
     df['tags'] = df['tags'].apply(lambda x: x if isinstance(x, list) else [])
